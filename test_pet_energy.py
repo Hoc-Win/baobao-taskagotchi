@@ -1,86 +1,135 @@
-"""Pet energy checks for services.py. Uses its own DB file; never touches echora.db.
+"""Pet energy checks for services.py.
 
-Run from the project folder:  python test_pet_energy.py
+Safe by design: before any service call, this redirects services.DB_PATH to a
+temporary folder, so it can never open or change your real echora.db.
+
+Run from the project folder:  python3 test_pet_energy.py
 """
-import os
+import tempfile
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import database as db
 import services as svc
 
-TEST_DB = "test_pet_energy.db"
-if os.path.exists(TEST_DB):
-    os.remove(TEST_DB)
+# ---- Safety: point services at a throwaway DB before anything else runs ----
+REAL_DB = Path(svc.DB_PATH).resolve()
+_tmp = tempfile.TemporaryDirectory()
+svc.DB_PATH = str(Path(_tmp.name) / "test_pet_energy.db")
+assert Path(svc.DB_PATH).resolve() != REAL_DB, "refusing to run against the real database"
 
-conn = svc.init(TEST_DB)
-svc.init(TEST_DB).close()  # second init must not reseed or error
 
-# Pin the clock so results are exact. T0 = "now" for the test.
-T0 = datetime(2026, 11, 13, 12, 0, tzinfo=timezone.utc)
-db.save_pet_state(conn, 50.0, T0.isoformat())
+def close(a: float, b: float) -> bool:
+    return abs(a - b) < 1e-9
 
-# 0. Baseline
-e0 = svc.get_energy(conn, now=T0)
-assert e0 == 50.0, e0
-print(f"PASS baseline energy = {e0}")
 
-# 1. Completing a task raises energy
-task = svc.add_task(conn, "Write README")
-assert svc.complete_task(conn, task.id, now=T0) is True
-e1 = svc.get_energy(conn, now=T0)
-assert e1 == 50.0 + svc.ENERGY_BOOST_PER_TASK, e1
-print(f"PASS completion boost: {e0} -> {e1}")
+def seed_state(energy: float, now: datetime) -> None:
+    """Put the single pet_state row at a known energy and timestamp."""
+    conn = db.get_connection(svc.DB_PATH)
+    try:
+        db.init_db(conn)
+        db.get_pet_state(conn, now.isoformat())  # makes sure the row exists
+        db.set_pet_state(conn, energy, now.isoformat())
+    finally:
+        conn.close()
 
-# 2. Completing the SAME task again does NOT boost
-assert svc.complete_task(conn, task.id, now=T0) is False
-e2 = svc.get_energy(conn, now=T0)
-assert e2 == e1, (e1, e2)
-print(f"PASS re-completion ignored: energy still {e2}")
 
-# 3. Elapsed-time decay: 2 hours later, nothing else happened
-T2 = T0 + timedelta(hours=2)
-e3 = svc.get_energy(conn, now=T2)
-expected = e1 - 2 * svc.ENERGY_DECAY_PER_HOUR
-assert e3 == expected, (e3, expected)
-print(f"PASS decay after 2h: {e1} -> {e3}")
+def stored_state(now: datetime):
+    """Read the raw stored row (energy, last_updated_at) without services."""
+    conn = db.get_connection(svc.DB_PATH)
+    try:
+        return db.get_pet_state(conn, now.isoformat())
+    finally:
+        conn.close()
 
-# 3b. Reading is read-only: reading again doesn't decay "twice"
-assert svc.get_energy(conn, now=T2) == e3
-stored, ts = db.get_pet_state(conn)
-assert stored == e1 and ts == T0.isoformat(), (stored, ts)
-print("PASS reads don't write (no tick counter): stored row unchanged")
 
-# 4. Boost after decay starts from the DECAYED value, not the stale stored one
-t2 = svc.add_task(conn, "Fix bug")
-svc.complete_task(conn, t2.id, now=T2)
-e4 = svc.get_energy(conn, now=T2)
-assert e4 == e3 + svc.ENERGY_BOOST_PER_TASK, e4
-print(f"PASS boost after decay: {e3} -> {e4}")
+def run() -> None:
+    # Pin the clock so results are exact. T0 = "now" for the test.
+    T0 = datetime(2026, 11, 13, 12, 0, tzinfo=timezone.utc)
+    seed_state(50.0, T0)
 
-# 5. Clamps: never below 0, never above 100
-assert svc.get_energy(conn, now=T2 + timedelta(days=30)) == svc.ENERGY_MIN
-for i in range(10):
-    t = svc.add_task(conn, f"spam {i}")
-    svc.complete_task(conn, t.id, now=T2)
-assert svc.get_energy(conn, now=T2) == svc.ENERGY_MAX
-print("PASS clamped to 0..100")
+    # 0. Baseline
+    e0 = svc.get_pet_energy(now=T0)
+    assert close(e0, 50.0), e0
+    print(f"PASS baseline energy = {e0}")
 
-# 6. Missing task id: no crash, no boost
-before = svc.get_energy(conn, now=T2)
-assert svc.complete_task(conn, 9999, now=T2) is False
-assert svc.get_energy(conn, now=T2) == before
-print("PASS missing id: no boost")
+    # 1. Completing a task raises energy
+    task = svc.add_task("Write README")
+    assert task is not None
+    assert svc.complete_task(task.id, now=T0) is True
+    e1 = svc.get_pet_energy(now=T0)
+    assert close(e1, 50.0 + svc.COMPLETION_BOOST), e1
+    print(f"PASS completion boost: {e0} -> {e1}")
 
-# 7. Persistence: fresh connection sees the same pet state
-conn.close()
-conn2 = db.get_connection(TEST_DB)
-assert svc.get_energy(conn2, now=T2) == svc.ENERGY_MAX
-conn2.close()
-print("PASS persistence across connections")
+    # 2. Completing the SAME task again does NOT boost
+    assert svc.complete_task(task.id, now=T0) is False
+    e2 = svc.get_pet_energy(now=T0)
+    assert close(e2, e1), (e1, e2)
+    print(f"PASS re-completion ignored: energy still {e2}")
 
-# 8. Real clock (no `now`): just shows it works live
-conn3 = db.get_connection(TEST_DB)
-print(f"INFO live energy right now: {svc.get_energy(conn3):.2f}")
-conn3.close()
+    # 3. Elapsed-time decay: 2 hours later, nothing else happened
+    T2 = T0 + timedelta(hours=2)
+    e3 = svc.get_pet_energy(now=T2)
+    expected = e1 - 2 * svc.DECAY_PER_HOUR
+    assert close(e3, expected), (e3, expected)
+    print(f"PASS decay after 2h: {e1} -> {e3}")
 
-print("\nALL PET ENERGY CHECKS PASSED")
+    # 3b. Reading is read-only: reading again doesn't decay "twice"
+    assert close(svc.get_pet_energy(now=T2), e3)
+    stored, ts = stored_state(T2)
+    assert close(stored, e1) and ts == T0.isoformat(), (stored, ts)
+    print("PASS reads don't write (no tick counter): stored row unchanged")
+
+    # 4. Boost after decay starts from the DECAYED value, not the stale stored one
+    t2 = svc.add_task("Fix bug")
+    assert svc.complete_task(t2.id, now=T2) is True
+    e4 = svc.get_pet_energy(now=T2)
+    assert close(e4, e3 + svc.COMPLETION_BOOST), e4
+    print(f"PASS boost after decay: {e3} -> {e4}")
+
+    # 5. Clamps: never below 0, never above 100
+    assert close(svc.get_pet_energy(now=T2 + timedelta(days=30)), svc.MIN_ENERGY)
+    for i in range(10):
+        t = svc.add_task(f"spam {i}")
+        svc.complete_task(t.id, now=T2)
+    assert close(svc.get_pet_energy(now=T2), svc.MAX_ENERGY)
+    print("PASS clamped to 0..100")
+
+    # 6. Missing task id: no crash, no boost
+    before = svc.get_pet_energy(now=T2)
+    assert svc.complete_task(9999, now=T2) is False
+    assert close(svc.get_pet_energy(now=T2), before)
+    print("PASS missing id: no boost")
+
+    # 7. Persistence: a fresh connection sees the same pet state
+    stored, ts = stored_state(T2)
+    assert close(stored, svc.MAX_ENERGY) and ts == T2.isoformat(), (stored, ts)
+    print("PASS persistence across connections")
+
+    # 8. Mood thresholds (live in services, not the UI)
+    assert svc.mood_for_energy(0) == "tired"
+    assert svc.mood_for_energy(svc.TIRED_BELOW - 0.1) == "tired"
+    assert svc.mood_for_energy(svc.TIRED_BELOW) == "okay"
+    assert svc.mood_for_energy(svc.OKAY_BELOW - 0.1) == "okay"
+    assert svc.mood_for_energy(svc.OKAY_BELOW) == "energized"
+    assert svc.mood_for_energy(100) == "energized"
+    assert svc.get_pet_status(now=T2) == {"energy": 100, "mood": "energized"}
+    print("PASS mood thresholds and get_pet_status")
+
+    # 9. Task housekeeping: blank titles rejected, delete works once
+    assert svc.add_task("   ") is None
+    t3 = svc.add_task("Temporary")
+    assert svc.delete_task(t3.id) is True
+    assert svc.delete_task(t3.id) is False
+    print("PASS blank title rejected, delete works once")
+
+    # 10. Real clock (no `now`): just shows the live path works
+    print(f"INFO live status (test DB, real clock): {svc.get_pet_status()}")
+
+    print("\nALL PET ENERGY CHECKS PASSED")
+
+
+try:
+    run()
+finally:
+    _tmp.cleanup()

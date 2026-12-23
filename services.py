@@ -19,7 +19,9 @@ DECAY_PER_HOUR = 5.0
 COMPLETION_BOOST = 15.0
 MIN_ENERGY, MAX_ENERGY = 0.0, 100.0
 
-# Mood thresholds: energy below TIRED_BELOW is "tired", below OKAY_BELOW is "okay".
+# Mood thresholds: below SLEEPY_BELOW is "sleepy", below TIRED_BELOW "tired",
+# below OKAY_BELOW "okay", otherwise "energized".
+SLEEPY_BELOW = 10
 TIRED_BELOW = 30
 OKAY_BELOW = 70
 
@@ -96,6 +98,8 @@ def get_pet_energy(now: Optional[datetime] = None) -> float:
 
 
 def mood_for_energy(energy: float) -> str:
+    if energy < SLEEPY_BELOW:
+        return "sleepy"
     if energy < TIRED_BELOW:
         return "tired"
     if energy < OKAY_BELOW:
@@ -104,6 +108,17 @@ def mood_for_energy(energy: float) -> str:
 
 
 def get_pet_status(now: Optional[datetime] = None) -> dict:
-    """Everything the UI needs to draw Aeris: energy (0-100 int) and a mood label."""
+    """Everything the UI needs to draw Baobao: energy (0-100 int) and a mood label."""
     energy = get_pet_energy(now)
     return {"energy": round(energy), "mood": mood_for_energy(energy)}
+
+
+# ---------- Task filter (added 12-22-26) ----------
+def list_tasks_filtered(show: str = "all"):
+    """Tasks for the UI list. show = "all", "open" (not completed) or "done"."""
+    tasks = list_tasks()
+    if show == "open":
+        return [t for t in tasks if not t.completed_at]
+    if show == "done":
+        return [t for t in tasks if t.completed_at]
+    return tasks

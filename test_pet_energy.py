@@ -107,7 +107,9 @@ def run() -> None:
     print("PASS persistence across connections")
 
     # 8. Mood thresholds (live in services, not the UI)
-    assert svc.mood_for_energy(0) == "tired"
+    assert svc.mood_for_energy(0) == "sleepy"
+    assert svc.mood_for_energy(svc.SLEEPY_BELOW - 0.1) == "sleepy"
+    assert svc.mood_for_energy(svc.SLEEPY_BELOW) == "tired"
     assert svc.mood_for_energy(svc.TIRED_BELOW - 0.1) == "tired"
     assert svc.mood_for_energy(svc.TIRED_BELOW) == "okay"
     assert svc.mood_for_energy(svc.OKAY_BELOW - 0.1) == "okay"

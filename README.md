@@ -1,18 +1,40 @@
-# Echora
+# Baobao the Taskagotchi
 
-A small gamified task app with a pet companion, **Aeris**. Complete tasks to
+A small gamified task app with a pet companion, **Baobao**. Complete tasks to
 keep her energy up. Her energy drains slowly in real time, whether the app is
 open or not.
 
 Built with Python, Streamlit, and SQLite.
 
+Inspired by the Taskagotchi concept
+([ssenc17/taskagotchi](https://github.com/ssenc17/taskagotchi)). No code reused.
+
 ## What it does
 
-- Add, complete, and delete tasks.
-- Aeris starts at 50 energy. Each completed task gives +15. She loses 5 per
-  hour. Energy stays between 0 and 100.
-- Her mood follows her energy: 😴 tired (under 30), 🙂 okay (under 70),
-  ✨ energized (70+).
+- Add, complete, and delete tasks. Blank titles are rejected and extra
+  spaces are trimmed.
+- Filter the list: All, To do, or Done. The list scrolls on its own, so the
+  add box and Baobao stay in view.
+- Baobao, a little bao bun, has a picture for each mood: 💤 sleepy (under 10),
+  😴 tired (under 30), 🙂 okay (under 70), ✨ energized (70+).
+
+## How Baobao's energy works
+
+- She starts at **50**.
+- Each completed task gives **+15**.
+- She loses **5 per hour** of real time, whether the app is open or not.
+- Energy always stays between **0 and 100**.
+
+Under the hood, the app stores her energy and the time it was saved. When
+you open the app, it works out the current value:
+
+```
+energy now = saved energy - 5 x (hours since it was saved)   (kept within 0-100)
+```
+
+Completing a task first settles that decay, then adds 15 and saves the new
+value with the current time. A week away drops her to 0; four completed
+tasks bring her back to energized.
 
 ## Run it locally
 
@@ -21,8 +43,8 @@ You need Python 3 and Git. It was built and tested on Python 3.14.
 **Linux / macOS**
 
 ```bash
-git clone https://github.com/Hoc-Win/echora.git
-cd echora
+git clone https://github.com/Hoc-Win/baobao-taskagotchi.git
+cd baobao-taskagotchi
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -35,8 +57,8 @@ Python version first (for example `sudo apt install python3.14-venv`).
 **Windows (PowerShell)**
 
 ```powershell
-git clone https://github.com/Hoc-Win/echora.git
-cd echora
+git clone https://github.com/Hoc-Win/baobao-taskagotchi.git
+cd baobao-taskagotchi
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -48,7 +70,7 @@ browser.
 
 ## Your data
 
-Tasks and Aeris's state live in `echora.db`, a SQLite file the app creates
+Tasks and Baobao's state live in `echora.db`, a SQLite file the app creates
 next to `services.py` on first run. It is git-ignored, so your tasks never
 end up in the repo.
 
@@ -63,8 +85,8 @@ end up in the repo.
 | `services.py` | App logic: tasks, pet energy decay/boost, mood. |
 | `database.py` | SQLite setup and queries (plain `sqlite3`, no ORM). |
 | `models.py` | The `Task` data model. |
+| `assets/` | Baobao's four mood pictures (PNG). |
 | `smoke_test_db.py`, `test_pet_energy.py` | Tests. |
-| `prototypes/` | Early experiments, kept for reference. Not part of the app. |
 
 ## Design notes
 

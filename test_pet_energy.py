@@ -125,6 +125,34 @@ def run() -> None:
     assert svc.delete_task(t3.id) is False
     print("PASS blank title rejected, delete works once")
 
+    # 9b. Task times: new tasks get created_at; display format
+    t4 = svc.add_task("Timed")
+    assert t4.created_at is not None
+    listed = {t.id: t for t in svc.list_tasks()}
+    assert listed[t4.id].created_at == t4.created_at
+    assert svc.format_task_time(None) == "—"
+    assert svc.format_task_time("2026-12-23T18:43:05") == "Dec 23, 6:43 PM"
+    assert svc.format_task_time("2026-12-10T00:05:00") == "Dec 10, 12:05 AM"
+    print("PASS created_at saved and times formatted")
+
+    # 9c. Upgrade: an old database without created_at gains the column,
+    #     keeps its rows, and old tasks show created_at = None.
+    old_path = str(Path(_tmp.name) / "old_schema.db")
+    conn = db.get_connection(old_path)
+    try:
+        conn.execute("CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                     " title TEXT NOT NULL, completed_at TEXT, category TEXT)")
+        conn.execute("INSERT INTO tasks (title) VALUES ('Old task')")
+        conn.commit()
+        db.init_db(conn)
+        db.init_db(conn)  # running twice must not error
+        old = db.list_tasks(conn)
+        assert [t.title for t in old] == ["Old task"] and old[0].created_at is None
+        assert db.create_task(conn, "New task").created_at is not None
+    finally:
+        conn.close()
+    print("PASS old database upgraded in place, old rows kept")
+
     # 10. Real clock (no `now`): just shows the live path works
     print(f"INFO live status (test DB, real clock): {svc.get_pet_status()}")
 

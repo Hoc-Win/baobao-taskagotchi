@@ -20,9 +20,15 @@ def init_db(conn: sqlite3.Connection) -> None:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
             completed_at TEXT,
-            category TEXT
+            category TEXT,
+            created_at TEXT
         )
     """)
+    # Older databases were made before created_at existed: add it in place.
+    # Existing rows keep their data and get NULL (shown as "—").
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(tasks)")]
+    if "created_at" not in columns:
+        conn.execute("ALTER TABLE tasks ADD COLUMN created_at TEXT")
     # Single-row table: id is always 1. Timestamps are UTC ISO strings.
     conn.execute("""
         CREATE TABLE IF NOT EXISTS pet_state (
@@ -42,16 +48,19 @@ def _row_to_task(row: sqlite3.Row) -> Task:
         title=row["title"],
         completed_at=row["completed_at"],
         category=row["category"],
+        created_at=row["created_at"],
     )
 
 
 def create_task(conn: sqlite3.Connection, title: str, category: Optional[str] = None) -> Task:
+    created_at = datetime.now().isoformat(timespec="seconds")
     cursor = conn.execute(
-        "INSERT INTO tasks (title, completed_at, category) VALUES (?, ?, ?)",
-        (title, None, category),
+        "INSERT INTO tasks (title, completed_at, category, created_at) VALUES (?, ?, ?, ?)",
+        (title, None, category, created_at),
     )
     conn.commit()
-    return Task(id=cursor.lastrowid, title=title, completed_at=None, category=category)
+    return Task(id=cursor.lastrowid, title=title, completed_at=None,
+                category=category, created_at=created_at)
 
 
 def list_tasks(conn: sqlite3.Connection) -> list[Task]:
@@ -70,7 +79,7 @@ def complete_task(conn: sqlite3.Connection, task_id: int) -> bool:
     The `completed_at IS NULL` guard makes re-completion a no-op in one
     atomic statement, so two quick reruns can't both succeed.
     """
-    timestamp = datetime.now().isoformat()
+    timestamp = datetime.now().isoformat(timespec="seconds")
     cursor = conn.execute(
         "UPDATE tasks SET completed_at = ? WHERE id = ? AND completed_at IS NULL",
         (timestamp, task_id),

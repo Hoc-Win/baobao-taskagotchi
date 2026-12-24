@@ -11,8 +11,9 @@ Inspired by the Taskagotchi concept
 
 ## What it does
 
-- Add, complete, and delete tasks. Blank titles are rejected and extra
-  spaces are trimmed.
+- Type a task and press Enter to add it. Complete or delete it with one
+  click. Blank titles are rejected and extra spaces are trimmed.
+- Each task shows when it was added and when it was completed.
 - Filter the list: All, To do, or Done. The list scrolls on its own, so the
   add box and Baobao stay in view.
 - Baobao, a little bao bun, has a picture for each mood: 💤 sleepy (under 10),

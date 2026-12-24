@@ -122,3 +122,13 @@ def list_tasks_filtered(show: str = "all"):
     if show == "done":
         return [t for t in tasks if t.completed_at]
     return tasks
+
+
+# ---------- display helpers (added 12-23-26) ----------
+def format_task_time(iso: Optional[str]) -> str:
+    """'2026-12-23T18:43:05' -> 'Dec 23, 6:43 PM'. Missing -> '—'."""
+    if not iso:
+        return "—"
+    dt = datetime.fromisoformat(iso)
+    hour = dt.hour % 12 or 12
+    return f"{dt:%b} {dt.day}, {hour}:{dt:%M %p}"

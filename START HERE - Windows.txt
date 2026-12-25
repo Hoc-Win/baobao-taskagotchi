@@ -1,0 +1,48 @@
+BAOBAO THE TASKAGOTCHI - WINDOWS SETUP
+======================================
+
+You need: Windows 10 or 11, internet for the first launch, and Python 3.
+
+1. INSTALL PYTHON (skip if you already have it)
+   - Go to https://www.python.org/downloads/ and download Python 3.12 or newer.
+   - Run the installer. On the first screen, tick "Add python.exe to PATH",
+     then click "Install Now".
+
+2. EXTRACT THIS ZIP
+   - Right-click the zip > "Extract All..." > pick a place, e.g. Documents.
+   - Important: run Baobao from the extracted folder, not from inside the zip.
+
+3. FIRST LAUNCH
+   - Open the extracted "baobao-taskagotchi" folder.
+   - Double-click "launch_baobao.bat".
+   - If Windows says "Windows protected your PC": click "More info",
+     then "Run anyway". (Windows does this for any script downloaded
+     from the internet.)
+   - A black window opens and sets things up. This takes a few minutes the
+     first time. Then Baobao opens in your browser.
+
+4. DESKTOP SHORTCUT WITH THE BAO ICON (one time)
+   - Double-click "create_desktop_shortcut.bat".
+   - A "Baobao the Taskagotchi" icon appears on your desktop. Use it from now on.
+   - To pin it: right-click the desktop icon > "Show more options" >
+     "Pin to taskbar" (or "Pin to Start").
+   - If you move the folder later, run create_desktop_shortcut.bat again.
+
+5. EVERYDAY USE
+   - Double-click the desktop icon. Baobao opens in your browser in seconds.
+   - To stop Baobao: close the black window.
+   - Double-clicking while it's already running just reopens the browser.
+
+YOUR DATA
+   - Your tasks are saved in "echora.db" in this folder (created on first
+     launch). Don't delete it, or you'll start over.
+
+IF SOMETHING GOES WRONG
+   - The black window stays open and explains the problem. Common fixes:
+     * "Python 3 wasn't found": do step 1, then double-click again.
+     * "Installing Streamlit failed": check your internet, then double-click
+       again. (If it keeps failing on a very new Python, install Python 3.12.)
+   - Making the shortcut by hand, if step 4 fails:
+     right-click launch_baobao.bat > "Show more options" > "Send to" >
+     "Desktop (create shortcut)". Then right-click the new shortcut >
+     "Properties" > "Change Icon..." > "Browse" > pick assets\baobao.ico.

@@ -9,9 +9,6 @@ Built with Python, Streamlit, and SQLite.
 Inspired by the Taskagotchi concept
 ([ssenc17/taskagotchi](https://github.com/ssenc17/taskagotchi)). No code reused.
 
-**Live demo:** https://baobao-taskagotchi.streamlit.app
-(shared demo: tasks reset sometimes, times shown in UTC, may need a wake-up click)
-
 ## What it does
 
 - Type a task and press Enter to add it. Complete or delete it with one
@@ -39,6 +36,33 @@ energy now = saved energy - 5 x (hours since it was saved)   (kept within 0-100)
 Completing a task first settles that decay, then adds 15 and saves the new
 value with the current time. A week away drops her to 0; four completed
 tasks bring her back to energized.
+
+## Download
+
+No coding needed beyond installing Python. Pick your system, extract the zip,
+and follow the quick start below.
+
+| System | Download |
+|---|---|
+| **Windows 10/11** | [baobao-taskagotchi-windows.zip](https://github.com/Hoc-Win/baobao-taskagotchi/releases/latest/download/baobao-taskagotchi-windows.zip) |
+| **Linux (Ubuntu)** | [baobao-taskagotchi-linux.zip](https://github.com/Hoc-Win/baobao-taskagotchi/releases/latest/download/baobao-taskagotchi-linux.zip) |
+
+All versions: [Releases](https://github.com/Hoc-Win/baobao-taskagotchi/releases).
+
+## Quick start: double-click launcher
+
+Downloaded a zip? Extract it, then:
+
+- **Windows:** double-click `launch_baobao.bat`. See `START HERE - Windows.txt`
+  for the full steps, including the desktop shortcut.
+- **Linux (Ubuntu):** run `bash install_linux_launcher.sh` once, then press
+  Super and type "Baobao" (or use the desktop icon).
+
+The first launch sets everything up by itself: it needs internet and takes a
+few minutes. After that it starts in seconds. A small window opens and
+Baobao opens in your browser. **Close that window to stop the app.**
+Double-clicking again while it's running just reopens the browser.
+You need Python 3 installed (on Windows, from python.org).
 
 ## Run it locally
 
@@ -78,8 +102,6 @@ Tasks and Baobao's state live in `echora.db`, a SQLite file the app creates
 next to `services.py` on first run. It is git-ignored, so your tasks never
 end up in the repo.
 
-> ⚠️ `smoke_test_db.py` **deletes `echora.db`** every time it runs. Don't run
-> it once you have tasks you care about.
 
 ## Project layout
 
@@ -89,8 +111,10 @@ end up in the repo.
 | `services.py` | App logic: tasks, pet energy decay/boost, mood. |
 | `database.py` | SQLite setup and queries (plain `sqlite3`, no ORM). |
 | `models.py` | The `Task` data model. |
-| `assets/` | Baobao's four mood pictures (PNG). |
-| `smoke_test_db.py`, `test_pet_energy.py` | Tests. |
+| `assets/` | Baobao's four mood pictures (PNG) and the Windows icon. |
+| `launch_baobao.*`, `install_linux_launcher.sh`, `create_desktop_shortcut.bat`, `START HERE - Windows.txt` | Double-click launchers, icon setup, Windows guide. |
+| `test_pet_energy.py` | Tests (safe: uses a temporary database). |
+| `smoke_test_db.py` | Database smoke test. ⚠️ **Deletes `echora.db`**: don't run it on real data. Not included in the download zips. |
 
 ## Design notes
 

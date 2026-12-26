@@ -9,6 +9,9 @@ Built with Python, Streamlit, and SQLite.
 Inspired by the Taskagotchi concept
 ([ssenc17/taskagotchi](https://github.com/ssenc17/taskagotchi)). No code reused.
 
+**Live demo:** https://baobao-taskagotchi.streamlit.app
+(shared demo: tasks reset sometimes, times shown in UTC, may need a wake-up click)
+
 ## What it does
 
 - Type a task and press Enter to add it. Complete or delete it with one

@@ -124,3 +124,31 @@ end up in the repo.
 - Time-based state (pet energy) is stored as a timestamp and calculated when
   it's read, not ticked on every rerun.
 - The Streamlit file holds no SQL or game logic. That keeps the UI swappable.
+
+## How I built this
+
+I built Baobao with AI-assisted development (Claude). I set the direction
+and the rules, the AI wrote most of the code, and I ran and tested each
+piece before moving on.
+
+1. **Scoped it on purpose.** Started from a wishlist inspired by the
+   Taskagotchi concept, then cut it to a first version I could finish:
+   tasks, one pet stat, and a deadline. Everything else went into a backlog.
+2. **Set the architecture first.** Settled it with the AI's input on
+   tradeoffs, then wrote the rules down for it to follow: Streamlit for the
+   UI, SQLite for storage, no database code or game logic in the UI file,
+   and pet energy calculated from timestamps rather than counting ticks.
+3. **Built one piece at a time.** Each component (data model, database,
+   pet energy, UI) had a clear "done" check, and I kept a build log of what
+   worked, what was parked, and what was broken.
+4. **Verified, not trusted.** Ran automated tests for the energy math,
+   tested a fresh clone from GitHub, and checked what I was publishing. My
+   first push accidentally included my personal task database. It showed up
+   in the commit output, so I deleted the repo and re-pushed with clean
+   history rather than just removing the file.
+5. **Shipped and iterated on real feedback.** A friend ran it and sent four
+   suggestions, and I delivered all four. One, disabling the Add button
+   until something is typed, didn't work with Streamlit's text box, so I
+   replaced the button with Enter-to-add and a send arrow that stays greyed
+   out while the box is empty. Then I added double-click launchers and
+   tested the Windows release on a separate PC.
